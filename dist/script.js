@@ -1,7 +1,7 @@
 const products=[
-  {id:'crop',type:'crop',name:'Crop Manga Longa',price:149.9,badge:'3 CORES',images:{'Off-white':'assets/products/crop-offwhite.webp','Preto':'assets/products/crop-black.webp','Rosa':'assets/products/crop-pink.webp'}},
-  {id:'tee',type:'tee',name:'T-shirt Clássica',price:119.9,badge:'3 CORES',images:{'Off-white':'assets/products/tee-offwhite.webp','Preto':'assets/products/tee-black.webp','Rosa':'assets/products/tee-pink.webp'}},
-  {id:'hoodie',type:'hoodie',name:'Hoodie sem Cordões',price:249.9,badge:'SEM CORDÕES',images:{'Off-white':'assets/products/hoodie-offwhite.webp','Preto':'assets/products/hoodie-black.webp','Rosa':'assets/products/hoodie-pink.webp'}}
+  {id:'crop',type:'crop',name:'Crop Manga Longa',price:149.9,badge:'3 CORES',images:{'Off-white':'assets/products/crop-offwhite.png','Preto':'assets/products/crop-black.png','Rosa':'assets/products/crop-pink.png'}},
+  {id:'tee',type:'tee',name:'T-shirt Clássica',price:119.9,badge:'3 CORES',images:{'Off-white':'assets/products/tee-offwhite.png','Preto':'assets/products/tee-black.png','Rosa':'assets/products/tee-pink.png'}},
+  {id:'hoodie',type:'hoodie',name:'Hoodie sem Cordões',price:249.9,badge:'SEM CORDÕES',images:{'Off-white':'assets/products/hoodie-offwhite.png','Preto':'assets/products/hoodie-black.png','Rosa':'assets/products/hoodie-pink.png'}}
 ];
 const phrases=[
   {id:'money',label:'Meu dinheiro. Minha liberdade.',display:'MEU DINHEIRO.<br>MINHA LIBERDADE.'},
@@ -68,3 +68,59 @@ document.querySelector('#cart-items').onclick=e=>{const key=e.target.dataset.key
 document.querySelector('#checkout').onclick=()=>{document.querySelector('#checkout-note').textContent='O pagamento ainda não está ativo. Estamos preparando o checkout seguro.';toast('Checkout em preparação')};
 const menuBtn=document.querySelector('.menu-button'),nav=document.querySelector('.topbar nav');menuBtn.onclick=()=>nav.classList.toggle('open');nav.querySelectorAll('a').forEach(a=>a.onclick=()=>nav.classList.remove('open'));
 document.querySelector('#contact-form').onsubmit=e=>{e.preventDefault();document.querySelector('#contact-status').textContent='Mensagem preparada. O envio será ativado antes do lançamento.';toast('Contato em preparação')};
+
+// Visual review prototype. Reviews stay only on the current page until the backend is connected.
+const reviewForm=document.querySelector('#review-form');
+if(reviewForm){
+  const ratingInput=reviewForm.elements.rating;
+  const stars=[...reviewForm.querySelectorAll('.star-picker button')];
+  const photoInput=document.querySelector('#review-photo');
+  const photoPreview=document.querySelector('#review-photo-preview');
+  let reviewPhoto='';
+  let demoRatings=[];
+
+  const paintStars=value=>stars.forEach(star=>star.classList.toggle('active',Number(star.dataset.rating)<=value));
+  stars.forEach(star=>star.onclick=()=>{ratingInput.value=star.dataset.rating;paintStars(Number(star.dataset.rating))});
+
+  const clearPhoto=()=>{reviewPhoto='';photoInput.value='';photoPreview.innerHTML='';photoPreview.hidden=true};
+  photoInput.onchange=()=>{
+    const file=photoInput.files[0];
+    if(!file)return clearPhoto();
+    if(file.size>5*1024*1024){toast('A imagem deve ter no máximo 5 MB');return clearPhoto()}
+    const reader=new FileReader();
+    reader.onload=()=>{
+      reviewPhoto=reader.result;
+      photoPreview.innerHTML='';
+      const img=document.createElement('img');img.src=reviewPhoto;img.alt='Prévia da foto da avaliação';
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remover foto');remove.onclick=clearPhoto;
+      photoPreview.append(img,remove);photoPreview.hidden=false;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  reviewForm.onsubmit=e=>{
+    e.preventDefault();
+    const rating=Number(ratingInput.value);
+    if(!rating){toast('Escolha de 1 a 5 estrelas');stars[0].focus();return}
+    const card=document.createElement('article');card.className='review-card';
+    const head=document.createElement('div');head.className='review-card-head';
+    const identity=document.createElement('div');
+    const name=document.createElement('h3');name.textContent=reviewForm.elements.reviewer.value.trim();
+    const product=document.createElement('p');product.className='review-product';product.textContent=reviewForm.elements.product.value;
+    identity.append(name,product);
+    const score=document.createElement('span');score.className='stars';score.textContent='★'.repeat(rating)+'☆'.repeat(5-rating);score.setAttribute('aria-label',rating+' estrelas de 5');
+    head.append(identity,score);
+    const comment=document.createElement('p');comment.textContent=reviewForm.elements.review.value.trim();
+    card.append(head,comment);
+    if(reviewPhoto){const img=document.createElement('img');img.src=reviewPhoto;img.alt='Foto adicionada por '+name.textContent;card.append(img)}
+    const badge=document.createElement('span');badge.className='review-demo-badge';badge.textContent='PRÉVIA — NÃO SALVO';card.append(badge);
+    document.querySelector('#review-list').prepend(card);
+    document.querySelector('#review-empty').hidden=true;
+    demoRatings.push(rating);
+    document.querySelector('#review-count').textContent=demoRatings.length;
+    document.querySelector('#review-average').textContent=(demoRatings.reduce((sum,n)=>sum+n,0)/demoRatings.length).toFixed(1).replace('.',',');
+    reviewForm.reset();ratingInput.value='';paintStars(0);clearPhoto();
+    document.querySelector('#review-form-status').textContent='Avaliação exibida nesta página. O backend será conectado depois para salvá-la.';
+    toast('Avaliação adicionada à prévia');
+  };
+}
