@@ -48,3 +48,10 @@
 .phrase-choice.active{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:#fff}
 .mini-viewport img{width:100%;max-width:100%;height:100%;object-fit:contain;transform:none!important}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.back-slogan{font-size:clamp(12px,3.1vw,17px)}}
+
+/* Mobile hero: clearer photo and a wider view of both women */
+@media(max-width:560px){
+  .hero>img{object-position:82% center}
+  .hero:after{background:linear-gradient(180deg,rgba(244,234,223,.72) 0%,rgba(244,234,223,.48) 58%,rgba(244,234,223,.12) 100%)}
+  .hero-copy{text-shadow:0 1px 12px rgba(251,247,241,.35)}
+}
